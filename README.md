@@ -1,74 +1,27 @@
-# duu
-Directory Usage Utility
+# 目录容量巡检
 
-Recursively display disk usage in kilobytes of the given directory. 
+适合定时检查日志目录、备份目录是否达到容量上限。一次遍历统计普通文件总字节数，用最小堆保留最大的几个文件。只读扫描，不自动清理。
 
-With Python 3, this will run under Windows, Linux and MacOS. 
+## 快速使用
 
-A stand-alone windows executable is provided on the [release page](https://github.com/jftuga/duu/releases)
+使用 Python 3.10 及以上版本，无需安装第三方依赖。
 
-```
-usage: duu.py [-h] [-b] [-e] [-q] [-s STATUS] [-n] [-N] [-f] [-S] [-H]
-              [-T THREADS] [-x EXCLUDE] [-X REGEXPR] [-o OUTPUT]
-              [dname]
-
-Display directory disk usage in kilobytes, plus totals
-
-positional arguments:
-  dname                 directory name
-
-optional arguments:
-  -h, --help            show this help message and exit
-  -b, --bare            do not print summary or stats; useful for sorting when
-                        used exclusively
-  -e, --ext             summarize file extensions
-  -q, --quiet           don't display individual directories
-  -s STATUS, --status STATUS
-                        send processing status to STDERR, every STATUS number
-                        of directories
-  -n, --nodot           skip directories starting with '.'
-  -N, --norecurse       do not recurse
-  -f, --files           also display number of files in each directory
-  -S, --stats           display mean, median, mode and stdev file statistics
-  -H, --human           display numbers in a more human readable format
-  -T THREADS, --threads THREADS
-                        number of concurrent threads, consider for SANs
-  -x EXCLUDE, --exclude EXCLUDE
-                        colon-separated list of case-insensitive strings to
-                        exclude
-  -X REGEXPR, --regexpr REGEXPR
-                        colon-separated list of case-insensitive regular
-                        expressions to exclude
-  -o OUTPUT, --output OUTPUT
-                        output to CSV file
-
-Directory Usage Utility (duu), version: 2.20
-
+```bash
+python check.py . --top 3
+python check.py /var/log --limit-mib 10240 --top 10
+python -m unittest test_check
 ```
 
-Example output:
+第二条命令检查 10 GiB 上限，输出中 `largest` 列出前十个大文件的相对路径和字节数。省略阈值时只生成报告。
 
-```
+| 退出码 | 含义 | 建议操作 |
+| --- | --- | --- |
+| 0 | 扫描完成且未触发阈值 | 保存报告 |
+| 2 | 总字节数达到或超过上限 | 核对大文件和日志轮转策略 |
+| 3 | 扫描不完整 | 优先检查错误列表和目录权限 |
 
-c:\>duu compinfo
+按文件逻辑长度统计，跳过符号链接，硬链接按路径重复计数。稀疏文件的实际占用可能更小。请将报告写到被扫描目录之外。
 
-242 compinfo
-0   compinfo\bin
-0   compinfo\bin\Debug
-485 compinfo\bin\Release
-0   compinfo\obj
-46  compinfo\obj\Debug
-0   compinfo\obj\Debug\TempPE
-735 compinfo\obj\Release
-4   compinfo\obj\Release\TempPE
-17  compinfo\Properties
+## 来源与改动
 
-summary
-=======
-files         : 59
-directories   : 10
-bytes         : 1,566,218
-kilobytes     : 1,529.51
-megabytes     : 1.49
-
-```
+基于 [John Taylor 的 duu](https://github.com/jftuga/duu/tree/664d0e69f5345e2ed90dd0d2226e8ddf3740548b) 二次开发，沿用其容量格式化函数。新增独立巡检入口、容量阈值、文件排名、结构化报告和测试。保留[原工具说明](README.upstream.md)及[许可证](LICENSE)。
